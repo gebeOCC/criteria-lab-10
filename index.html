@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rubric Scorer — My Family Array</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--muted:#94a3b8;--accent:#7c3aed;--glass:rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;-webkit-text-size-adjust:100%}
+    body{background:linear-gradient(180deg,#071024 0%, #071a2a 100%);color:#e6eef8;padding:16px;display:flex;align-items:flex-start;justify-content:center;min-height:100vh}
+    .container{max-width:980px;width:100%}
+    header{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+    h1{font-size:22px;margin:0;line-height:1.3}
+    p.lead{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+    .card{background:var(--card);border-radius:12px;padding:20px;box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    .criteria{padding:16px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);margin-top:12px;border:1px solid rgba(255,255,255,0.02)}
+    .criteria label{font-weight:600;margin-bottom:12px;display:block;font-size:15px;line-height:1.4}
+    .criteria-detail{display:none;margin-top:8px;padding:12px;background:rgba(124,58,237,0.08);border-radius:8px;border-left:3px solid var(--accent);font-size:14px;line-height:1.6}
+    .criteria-detail.show{display:block}
+    .criteria-detail strong{color:var(--accent);display:block;margin-bottom:6px}
+    .note{color:var(--muted);font-size:13px;margin-bottom:8px}
+    .buttons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+    .score-btn{background:var(--glass);color:#e6eef8;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:12px 8px;cursor:pointer;font-weight:600;font-size:16px;transition:all 0.2s;-webkit-tap-highlight-color:transparent;min-height:44px;display:flex;align-items:center;justify-content:center}
+    .score-btn:active{transform:scale(0.95)}
+    .score-btn.active{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,58,237,0.2)}
+    .controls{display:flex;gap:10px;margin-top:16px;flex-direction:column}
+    button{cursor:pointer;padding:14px 18px;border-radius:10px;border:0;font-weight:700;font-size:16px;transition:all 0.2s;-webkit-tap-highlight-color:transparent;min-height:48px}
+    button:active{transform:scale(0.98)}
+    .btn-calc{background:var(--accent);color:white;box-shadow:0 4px 12px rgba(124,58,237,0.3)}
+    .btn-reset{background:#1e293b;color:var(--muted);border:1px solid rgba(255,255,255,0.08)}
+    .btn-info{background:rgba(59,130,246,0.1);color:#60a5fa;border:1px solid rgba(59,130,246,0.2);display:flex;align-items:center;gap:8px;justify-content:center}
+    .btn-info:hover{background:rgba(59,130,246,0.15)}
+    .bonus-section{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px;background:rgba(255,255,255,0.02);border-radius:8px}
+    .bonus-section label{margin:0;font-weight:600;flex:1;font-size:15px}
+    .bonus-section input[type="checkbox"]{width:24px;height:24px;cursor:pointer;accent-color:var(--accent)}
+    .result{margin-top:16px;padding:20px;border-radius:10px;background:linear-gradient(90deg, rgba(124,58,237,0.08), rgba(7,18,36,0.05));border:1px solid rgba(124,58,237,0.2)}
+    .scorebig{font-size:36px;font-weight:800;margin:4px 0}
+    .small{font-size:14px;color:var(--muted);margin:6px 0}
+    .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:1000;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .modal.show{display:flex;align-items:flex-start;justify-content:center}
+    .modal-content{background:var(--card);border-radius:12px;padding:24px;max-width:800px;width:100%;margin:20px auto;box-shadow:0 20px 60px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1)}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.1)}
+    .modal-header h2{margin:0;font-size:20px}
+    .close-btn{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--muted);width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;line-height:1}
+    .close-btn:hover{background:rgba(255,255,255,0.1)}
+    .criteria-table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+    .criteria-table th{background:rgba(124,58,237,0.1);padding:12px;text-align:left;font-weight:600;border:1px solid rgba(255,255,255,0.05)}
+    .criteria-table td{padding:12px;border:1px solid rgba(255,255,255,0.05);vertical-align:top;line-height:1.5}
+    .criteria-table tr:nth-child(even){background:rgba(255,255,255,0.02)}
+    .criteria-table code{background:rgba(124,58,237,0.2);padding:2px 6px;border-radius:4px;font-size:13px}
+    
+    @media (min-width:640px){
+      body{padding:24px}
+      header{flex-direction:row;align-items:center;gap:16px}
+      h1{font-size:24px}
+      p.lead{font-size:15px}
+      .card{padding:24px}
+      .controls{flex-direction:row}
+      .buttons{gap:6px}
+      .score-btn{padding:10px 12px;font-size:15px;min-height:auto}
+      button{padding:12px 16px;font-size:15px;min-height:auto}
+    }
+    
+    @media (min-width:768px){
+      .criteria{padding:18px}
+      .bonus-section{padding:16px}
+      .modal-content{padding:32px}
+      .modal-header h2{font-size:24px}
+      .criteria-table{font-size:15px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Rubric Scorer — <span style="color:var(--accent)">My Family Array</span></h1>
+        <p class="lead">Click a score (0–5) for each criterion. Click <strong>Calculate Score</strong> to see totals and grade suggestion.</p>
+      </div>
+    </header>
+
+    <div class="card">
+      <form id="rubricForm" onsubmit="return false;">
+
+        <!-- Criteria -->
+        <div id="criteriaList"></div>
+
+        <div class="bonus-section">
+          <label>Bonus: Used <code>prompt()</code> for input</label>
+          <input type="checkbox" id="bonus" name="bonus" />
+        </div>
+
+        <div class="controls">
+          <button class="btn-info" id="showCriteriaBtn" type="button">
+            <span>📋</span> View Detailed Criteria
+          </button>
+          <button class="btn-calc" id="calcBtn">Calculate Score</button>
+          <button class="btn-reset" id="resetBtn" type="button">Reset</button>
+        </div>
+
+        <div class="result" id="result" style="display:none">
+          <div class="small">Total (out of 40):</div>
+          <div class="scorebig" id="totalScore">0</div>
+          <div class="small">Percentage: <span id="percent">0%</span></div>
+          <div class="small">Suggested Grade: <strong id="gradeLabel">-</strong></div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Criteria Modal -->
+    <div class="modal" id="criteriaModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Detailed Scoring Criteria</h2>
+          <button class="close-btn" id="closeModal">×</button>
+        </div>
+        <table class="criteria-table">
+          <thead>
+            <tr>
+              <th style="width:20%">Criteria</th>
+              <th>Excellent (5 pts)</th>
+              <th>Good (4 pts)</th>
+              <th>Satisfactory (3 pts)</th>
+              <th>Needs Improvement (1–2 pts)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Proper Array Declaration</strong></td>
+              <td>Declares array correctly using <code>let family = [];</code> with clear variable naming.</td>
+              <td>Declares correctly but variable name unclear or inconsistent.</td>
+              <td>Declared but uses incorrect syntax once.</td>
+              <td>No array or uses wrong declaration syntax.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Adding Elements using <code>push()</code></strong></td>
+              <td>Successfully adds all required family members using <code>push()</code>; displays updated array after each addition.</td>
+              <td>Adds elements correctly but misses one display output.</td>
+              <td>Uses <code>push()</code> only once or incorrectly displays results.</td>
+              <td>Did not use <code>push()</code> properly or used manual assignment instead.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Removing Elements using <code>pop()</code></strong></td>
+              <td>Correctly removes the last element and shows the removed value and updated array.</td>
+              <td>Removes correctly but missing display of removed value.</td>
+              <td>Removes incorrectly or displays wrong array.</td>
+              <td>Didn't demonstrate <code>pop()</code> or produced syntax error.</td>
+            </tr>
+            <tr>
+              <td><strong>4. Removing Elements using <code>shift()</code></strong></td>
+              <td>Correctly removes the first element and shows the removed value and updated array.</td>
+              <td>Removes correctly but forgets to show one output.</td>
+              <td>Incorrect use or missing step.</td>
+              <td>Didn't demonstrate <code>shift()</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>5. Replacing Elements by Index</strong></td>
+              <td>Successfully replaces element using <code>family[index] = value;</code> and displays correct result.</td>
+              <td>Replacement works but displayed output unclear.</td>
+              <td>Wrong index or overwrote entire array.</td>
+              <td>Did not perform replacement.</td>
+            </tr>
+            <tr>
+              <td><strong>6. Output Presentation</strong></td>
+              <td>Output is clean, labeled, and easy to follow (clearly shows before/after states).</td>
+              <td>Output mostly labeled and readable.</td>
+              <td>Output is functional but confusing or incomplete.</td>
+              <td>Output unreadable or inconsistent with instructions.</td>
+            </tr>
+            <tr>
+              <td><strong>7. Code Readability & Comments</strong></td>
+              <td>Code well-formatted, uses spacing and comments for each step.</td>
+              <td>Few comments but code still easy to follow.</td>
+              <td>Minimal formatting or missing comments.</td>
+              <td>Poorly formatted or no comments.</td>
+            </tr>
+            <tr>
+              <td><strong>8. Execution (No Errors)</strong></td>
+              <td>Code runs smoothly with no syntax or runtime errors.</td>
+              <td>Minor warnings but runs successfully.</td>
+              <td>Runs with minor errors corrected manually.</td>
+              <td>Fails to execute or missing key parts.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const criteria = [
+      'Proper Array Declaration',
+      'Adding Elements using push()',
+      'Removing Elements using pop()',
+      'Removing Elements using shift()',
+      'Replacing Elements by Index',
+      'Output Presentation',
+      'Code Readability & Comments',
+      'Execution (No Errors)'
+    ];
+
+    const criteriaDetails = {
+      5: [
+        'Declares array correctly using <code>let family = [];</code> with clear variable naming.',
+        'Successfully adds all required family members using <code>push()</code>; displays updated array after each addition.',
+        'Correctly removes the last element and shows the removed value and updated array.',
+        'Correctly removes the first element and shows the removed value and updated array.',
+        'Successfully replaces element using <code>family[index] = value;</code> and displays correct result.',
+        'Output is clean, labeled, and easy to follow (clearly shows before/after states).',
+        'Code well-formatted, uses spacing and comments for each step.',
+        'Code runs smoothly with no syntax or runtime errors.'
+      ],
+      4: [
+        'Declares correctly but variable name unclear or inconsistent.',
+        'Adds elements correctly but misses one display output.',
+        'Removes correctly but missing display of removed value.',
+        'Removes correctly but forgets to show one output.',
+        'Replacement works but displayed output unclear.',
+        'Output mostly labeled and readable.',
+        'Few comments but code still easy to follow.',
+        'Minor warnings but runs successfully.'
+      ],
+      3: [
+        'Declared but uses incorrect syntax once.',
+        'Uses <code>push()</code> only once or incorrectly displays results.',
+        'Removes incorrectly or displays wrong array.',
+        'Incorrect use or missing step.',
+        'Wrong index or overwrote entire array.',
+        'Output is functional but confusing or incomplete.',
+        'Minimal formatting or missing comments.',
+        'Runs with minor errors corrected manually.'
+      ],
+      1: [
+        'No array or uses wrong declaration syntax.',
+        'Did not use <code>push()</code> properly or used manual assignment instead.',
+        'Didn\'t demonstrate <code>pop()</code> or produced syntax error.',
+        'Didn\'t demonstrate <code>shift()</code>.',
+        'Did not perform replacement.',
+        'Output unreadable or inconsistent with instructions.',
+        'Poorly formatted or no comments.',
+        'Fails to execute or missing key parts.'
+      ]
+    };
+
+    const container = document.getElementById('criteriaList');
+    criteria.forEach((title, i)=>{
+      const div = document.createElement('div');
+      div.className = 'criteria';
+      div.innerHTML = `
+        <label>${i+1}. ${title}</label>
+        <div class='criteria-detail' id='detail-c${i+1}'></div>
+        <div class='buttons'>${[0,1,2,3,4,5].map(v=>`<button type='button' class='score-btn' data-val='${v}' data-crit='c${i+1}' data-index='${i}'>${v}</button>`).join('')}</div>
+      `;
+      container.appendChild(div);
+    });
+
+    const scores = {};
+    container.addEventListener('click', e => {
+      if(e.target.classList.contains('score-btn')){
+        const crit = e.target.dataset.crit;
+        const val = Number(e.target.dataset.val);
+        const index = Number(e.target.dataset.index);
+        scores[crit] = val;
+        
+        const siblings = e.target.parentNode.querySelectorAll('.score-btn');
+        siblings.forEach(b=>b.classList.remove('active'));
+        e.target.classList.add('active');
+        
+        // Show criteria detail for the selected score
+        const detailEl = document.getElementById('detail-' + crit);
+        if(val === 0){
+          detailEl.classList.remove('show');
+        } else {
+          const scoreKey = val === 2 ? 1 : val; // Map 2pts to 1-2pts category
+          const detail = criteriaDetails[scoreKey][index];
+          const scoreLabel = val === 5 ? 'Excellent (5 pts)' : 
+                            val === 4 ? 'Good (4 pts)' : 
+                            val === 3 ? 'Satisfactory (3 pts)' : 
+                            'Needs Improvement (1–2 pts)';
+          detailEl.innerHTML = `<strong>${scoreLabel}:</strong> ${detail}`;
+          detailEl.classList.add('show');
+        }
+      }
+    });
+
+    const calcBtn = document.getElementById('calcBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const resultEl = document.getElementById('result');
+    const totalScoreEl = document.getElementById('totalScore');
+    const percentEl = document.getElementById('percent');
+    const gradeLabelEl = document.getElementById('gradeLabel');
+
+    function gradeFromTotal(total){
+      if(total >= 36) return 'Excellent (A)';
+      if(total >= 31) return 'Good (B)';
+      if(total >= 25) return 'Satisfactory (C)';
+      return 'Needs Improvement (D-F)';
+    }
+
+    calcBtn.addEventListener('click', ()=>{
+      let total = 0;
+      for(let i=1;i<=8;i++) total += scores['c'+i] || 0;
+      const bonus = document.getElementById('bonus').checked ? 5 : 0;
+      const final = Math.min(40, total + bonus);
+      const percent = Math.round((total / 40) * 100);
+      totalScoreEl.textContent = final;
+      percentEl.textContent = percent + '%';
+      gradeLabelEl.textContent = gradeFromTotal(total);
+      resultEl.style.display = 'block';
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      Object.keys(scores).forEach(k=>delete scores[k]);
+      document.querySelectorAll('.score-btn').forEach(b=>b.classList.remove('active'));
+      resultEl.style.display = 'none';
+      document.getElementById('bonus').checked=false;
+    });
+
+    // Modal functionality
+    const modal = document.getElementById('criteriaModal');
+    const showCriteriaBtn = document.getElementById('showCriteriaBtn');
+    const closeModal = document.getElementById('closeModal');
+
+    showCriteriaBtn.addEventListener('click', ()=>{
+      modal.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    });
+
+    closeModal.addEventListener('click', ()=>{
+      modal.classList.remove('show');
+      document.body.style.overflow = 'auto';
+    });
+
+    modal.addEventListener('click', (e)=>{
+      if(e.target === modal){
+        modal.classList.remove('show');
+        document.body.style.overflow = 'auto';
+      }
+    });
+  </script>
+</body>
+</html>
